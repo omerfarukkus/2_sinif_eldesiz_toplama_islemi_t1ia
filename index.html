@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matematik Dehası: 2. Sınıf</title>
+<!-- Google Fonts: Quicksand (Yuvarlak ve Okunaklı) -->
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<!-- FontAwesome (İkonlar için) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Canvas Confetti (Kutlama efekti için) -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+:root {
+--primary-color: #FF9F1C; /* Turuncu */
+--secondary-color: #2EC4B6; /* Turkuaz/Yeşil */
+--danger-color: #FF595E; /* Kırmızı */
+--bg-color: #CBF3F0; /* Açık Mavi Arka Plan */
+--card-bg: #FFFFFF;
+--text-color: #2B2D42;
+--chalkboard: #3A5A40;
+}
+
+* {
+box-sizing: border-box;
+user-select: none; /* Mobilde çift tıklama seçimini engelle */
+}
+
+body {
+font-family: 'Quicksand', sans-serif;
+background-color: var(--bg-color);
+background-image: radial-gradient(#2EC4B6 1px, transparent 1px);
+background-size: 20px 20px;
+margin: 0;
+display: flex;
+justify-content: center;
+align-items: center;
+min-height: 100vh;
+color: var(--text-color);
+overflow: hidden;
+}
+
+/* Ana Oyun Kutusu */
+.game-container {
+width: 100%;
+max-width: 500px;
+background: var(--card-bg);
+border-radius: 25px;
+box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+padding: 20px;
+margin: 10px;
+position: relative;
+border-bottom: 8px solid rgba(0,0,0,0.1);
+display: flex;
+flex-direction: column;
+align-items: center;
+min-height: 600px; /* Sabit yükseklik hissi */
+}
+
+/* Üst Bilgi Çubuğu (Canlar ve Puan) */
+.header {
+width: 100%;
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 10px 5px;
+font-size: 1.2rem;
+font-weight: 700;
+}
+
+.lives {
+color: var(--danger-color);
+font-size: 1.5rem;
+}
+
+.score-board {
+background: var(--primary-color);
+color: white;
+padding: 5px 15px;
+border-radius: 20px;
+box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+}
+
+/* İlerleme Çubuğu */
+.progress-container {
+width: 100%;
+background-color: #eee;
+border-radius: 10px;
+margin-top: 10px;
+height: 10px;
+overflow: hidden;
+}
+
+.progress-bar {
+height: 100%;
+width: 0%;
+background-color: var(--secondary-color);
+transition: width 0.3s ease;
+}
+
+/* Soru Alanı (Kara Tahta Görünümü) */
+.question-area {
+background-color: var(--chalkboard);
+color: white;
+width: 100%;
+margin: 20px 0;
+padding: 30px;
+border-radius: 15px;
+border: 6px solid #B5838D;
+text-align: center;
+font-size: 3.5rem;
+font-weight: bold;
+box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+font-family: 'Courier New', Courier, monospace; /* Tebeşir hissiyatı */
+position: relative;
+}
+
+.question-label {
+position: absolute;
+top: 5px;
+left: 50%;
+transform: translateX(-50%);
+font-size: 0.9rem;
+color: rgba(255,255,255,0.7);
+font-family: 'Quicksand', sans-serif;
+}
+
+/* Seçenekler Izgarası */
+.options-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr); /* Yan yana 3 tane */
+gap: 15px;
+width: 100%;
+margin-bottom: 20px;
+}
+
+.option-btn {
+background: white;
+border: 3px solid var(--secondary-color);
+border-radius: 15px;
+padding: 20px 10px;
+font-size: 1.8rem;
+font-weight: bold;
+color: var(--text-color);
+cursor: pointer;
+transition: all 0.2s;
+box-shadow: 0 5px 0 #24998d;
+font-family: 'Quicksand', sans-serif;
+}
+
+.option-btn:active {
+transform: translateY(5px);
+box-shadow: none;
+}
+
+.option-btn.correct {
+background-color: #2ecc71 !important;
+color: white !important;
+border-color: #27ae60 !important;
+box-shadow: 0 5px 0 #1e8449 !important;
+}
+
+.option-btn.wrong {
+background-color: var(--danger-color) !important;
+color: white !important;
+border-color: #d63031 !important;
+box-shadow: 0 5px 0 #c0392b !important;
+animation: shake 0.5s;
+}
+
+/* Geri Bildirim Mesajı */
+.feedback-msg {
+height: 40px;
+font-size: 1.2rem;
+font-weight: bold;
+text-align: center;
+margin-top: 10px;
+}
+
+/* Ekranlar (Giriş ve Bitiş) */
+.overlay {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(255,255,255,0.95);
+border-radius: 25px;
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+z-index: 10;
+text-align: center;
+padding: 20px;
+}
+
+.overlay h1 {
+color: var(--primary-color);
+font-size: 2.5rem;
+margin-bottom: 10px;
+text-shadow: 2px 2px 0px #eee;
+}
+
+.overlay p {
+font-size: 1.2rem;
+margin-bottom: 30px;
+}
+
+.big-btn {
+background: var(--primary-color);
+color: white;
+border: none;
+padding: 15px 40px;
+font-size: 1.5rem;
+border-radius: 50px;
+cursor: pointer;
+box-shadow: 0 6px 0 #e08e1a;
+font-family: 'Quicksand', sans-serif;
+font-weight: bold;
+transition: transform 0.1s;
+}
+
+.big-btn:active {
+transform: translateY(6px);
+box-shadow: none;
+}
+
+/* Animasyonlar */
+@keyframes shake {
+0% { transform: translateX(0); }
+25% { transform: translateX(-5px); }
+50% { transform: translateX(5px); }
+75% { transform: translateX(-5px); }
+100% { transform: translateX(0); }
+}
+
+/* Gizleme Sınıfı */
+.hidden {
+display: none !important;
+}
+
+/* Avatar / Resim */
+.mascot {
+font-size: 4rem;
+margin-bottom: 10px;
+animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+40% {transform: translateY(-20px);}
+60% {transform: translateY(-10px);}
+}
+
+</style>
+</head>
+<body>
+
+<div class="game-container">
+
+<!-- BAŞLANGIÇ EKRANI -->
+<div id="start-screen" class="overlay">
+<div class="mascot">🎓</div>
+<h1>Matematik Dehası</h1>
+<p>2. Sınıf Seviyesi - Eldesiz Toplama</p>
+<p>15 Soru | 3 Can Hakkı</p>
+<button class="big-btn" onclick="startGame()">OYUNA BAŞLA</button>
+</div>
+
+<!-- BİTİŞ EKRANI -->
+<div id="end-screen" class="overlay hidden">
+<div id="end-emoji" class="mascot">🏆</div>
+<h1 id="end-title">Oyun Bitti!</h1>
+<p id="end-score-text">Toplam Puan: 0</p>
+<p id="end-msg">Harika iş çıkardın!</p>
+<button class="big-btn" onclick="startGame()">TEKRAR OYNA</button>
+</div>
+
+<!-- OYUN ALANI -->
+<div class="header">
+<div class="lives" id="lives-display">
+<i class="fa-solid fa-heart"></i>
+<i class="fa-solid fa-heart"></i>
+<i class="fa-solid fa-heart"></i>
+</div>
+<div class="score-board">
+Puan: <span id="score">0</span>
+</div>
+</div>
+
+<div class="progress-container">
+<div id="progress-bar" class="progress-bar"></div>
+</div>
+
+<div class="question-area">
+<span class="question-label">Soru <span id="q-number">1</span>/15</span>
+<div id="math-problem">12 + 24 = ?</div>
+</div>
+
+<div class="options-grid" id="options-container">
+<!-- Butonlar JS ile buraya eklenecek -->
+</div>
+
+<div class="feedback-msg" id="feedback"></div>
+
+</div>
+
+<script>
+// --- OYUN DEĞİŞKENLERİ ---
+const TOTAL_QUESTIONS = 15;
+let currentQuestion = 0;
+let score = 0;
+let lives = 3;
+let correctAnswer = 0;
+let isAnswering = false; // Tıklamayı engellemek için
+
+// Ses Efektleri (Basit tarayıcı sesleri veya placeholder)
+// Gerçek projede mp3 dosyaları preload edilmelidir. 
+// Burada sessiz görsel efektler kullanacağız.
+
+// --- DOM ELEMENTLERİ ---
+const startScreen = document.getElementById('start-screen');
+const endScreen = document.getElementById('end-screen');
+const livesDisplay = document.getElementById('lives-display');
+const scoreDisplay = document.getElementById('score');
+const progressBar = document.getElementById('progress-bar');
+const qNumberDisplay = document.getElementById('q-number');
+const mathProblemDisplay = document.getElementById('math-problem');
+const optionsContainer = document.getElementById('options-container');
+const feedbackDisplay = document.getElementById('feedback');
+
+const endTitle = document.getElementById('end-title');
+const endScoreText = document.getElementById('end-score-text');
+const endMsg = document.getElementById('end-msg');
+const endEmoji = document.getElementById('end-emoji');
+
+// --- OYUN BAŞLATMA ---
+function startGame() {
+score = 0;
+lives = 3;
+currentQuestion = 0;
+
+startScreen.classList.add('hidden');
+endScreen.classList.add('hidden');
+
+updateLivesUI();
+updateScoreUI();
+nextQuestion();
+}
+
+// --- SORU ÜRETME MANTIĞI (ELDESİZ TOPLAMA) ---
+function generateQuestion() {
+// Eldesiz toplama kuralı: Birler basamağı toplamı < 10, Onlar basamağı toplamı < 10
+
+// 1. Sayıyı üret (10 ile 89 arası)
+let n1_tens = Math.floor(Math.random() * 8) + 1; // 1-8 arası (9 olursa 2. sayı 0 olmak zorunda kalır)
+let n1_units = Math.floor(Math.random() * 10); // 0-9 arası
+let num1 = (n1_tens * 10) + n1_units;
+
+// 2. Sayıyı 1. sayıya göre üret (Elde olmayacak şekilde)
+let max_tens_2 = 9 - n1_tens;
+let max_units_2 = 9 - n1_units;
+
+let n2_tens = Math.floor(Math.random() * (max_tens_2 + 1));
+let n2_units = Math.floor(Math.random() * (max_units_2 + 1));
+
+// Eğer 2. sayı 0 olursa (00), en az 1 yapalım ki soru anlamlı olsun
+if (n2_tens === 0 && n2_units === 0) {
+n2_units = 1; 
+// Eğer n1_units 9 ise 1 ekleyince elde olur, bu nadir durumu düzeltelim
+if (n1_units === 9) n1_units = 8; 
+num1 = (n1_tens * 10) + n1_units;
+}
+
+let num2 = (n2_tens * 10) + n2_units;
+correctAnswer = num1 + num2;
+
+return { n1: num1, n2: num2, ans: correctAnswer };
+}
+
+// --- ŞIKLARI ÜRETME ---
+function generateOptions(correct) {
+let options = new Set();
+options.add(correct);
+
+while(options.size < 3) {
+// Yanıltıcı şıklar: +-1, +-10 veya rastgele yakın sayı
+let type = Math.floor(Math.random() * 3);
+let wrong = correct;
+
+if (type === 0) wrong = correct + (Math.random() < 0.5 ? 1 : -1);
+else if (type === 1) wrong = correct + (Math.random() < 0.5 ? 10 : -10);
+else wrong = correct + Math.floor(Math.random() * 10) - 5;
+
+// Negatif olmasın ve doğru cevapla aynı olmasın
+if (wrong > 0 && wrong !== correct) {
+options.add(wrong);
+}
+}
+// Şıkları karıştır
+return Array.from(options).sort(() => Math.random() - 0.5);
+}
+
+// --- SONRAKİ SORUYA GEÇİŞ ---
+function nextQuestion() {
+if (lives <= 0 || currentQuestion >= TOTAL_QUESTIONS) {
+gameOver();
+return;
+}
+
+currentQuestion++;
+isAnswering = false;
+feedbackDisplay.textContent = "";
+feedbackDisplay.style.color = "transparent";
+
+// UI Güncelle
+qNumberDisplay.textContent = currentQuestion;
+let progressPercent = ((currentQuestion - 1) / TOTAL_QUESTIONS) * 100;
+progressBar.style.width = `${progressPercent}%`;
+
+// Soru Verisini Al
+let qData = generateQuestion();
+mathProblemDisplay.textContent = `${qData.n1} + ${qData.n2} = ?`;
+
+// Butonları Oluştur
+let options = generateOptions(qData.ans);
+optionsContainer.innerHTML = "";
+
+options.forEach(opt => {
+let btn = document.createElement('button');
+btn.className = 'option-btn';
+btn.textContent = opt;
+btn.onclick = () => checkAnswer(opt, btn);
+optionsContainer.appendChild(btn);
+});
+}
+
+// --- CEVAP KONTROLÜ ---
+function checkAnswer(selectedVal, btnElement) {
+if (isAnswering) return; // Çift tıklamayı önle
+isAnswering = true;
+
+if (selectedVal === correctAnswer) {
+// DOĞRU CEVAP
+score += 10;
+btnElement.classList.add('correct');
+feedbackDisplay.textContent = "Harikasın! 👏";
+feedbackDisplay.style.color = "#2ecc71";
+updateScoreUI();
+fireConfetti();
+
+setTimeout(nextQuestion, 1500); // 1.5 saniye bekle
+} else {
+// YANLIŞ CEVAP
+lives--;
+score = Math.max(0, score - 5); // 5 puan sil (0'ın altına düşmez)
+updateScoreUI(); // Puan tablosunu güncelle
+
+btnElement.classList.add('wrong');
+feedbackDisplay.textContent = "Tekrar Dene! 😔";
+feedbackDisplay.style.color = "#e74c3c";
+updateLivesUI();
+
+// Doğru cevabı göster (Eğitsel amaçlı)
+let buttons = document.querySelectorAll('.option-btn');
+buttons.forEach(b => {
+if (parseInt(b.textContent) === correctAnswer) {
+setTimeout(() => b.classList.add('correct'), 500);
+}
+});
+
+if (lives === 0) {
+setTimeout(gameOver, 1500);
+} else {
+setTimeout(nextQuestion, 2000); // Yanlışta biraz daha uzun bekle
+}
+}
+}
+
+// --- ARAYÜZ GÜNCELLEMELERİ ---
+function updateScoreUI() {
+scoreDisplay.textContent = score;
+}
+
+function updateLivesUI() {
+livesDisplay.innerHTML = "";
+for (let i = 0; i < 3; i++) {
+if (i < lives) {
+livesDisplay.innerHTML += '<i class="fa-solid fa-heart"></i> ';
+} else {
+livesDisplay.innerHTML += '<i class="fa-regular fa-heart" style="color:#ccc"></i> ';
+}
+}
+}
+
+// --- OYUN SONU ---
+function gameOver() {
+endScreen.classList.remove('hidden');
+endScoreText.textContent = `Toplam Puan: ${score}`;
+
+// Başarı Mesajı Mantığı
+if (score >= 120) {
+endTitle.textContent = "Matematik Ustası!";
+endMsg.textContent = "İnanılmaz bir performans! Hepsini biliyorsun.";
+endEmoji.textContent = "🚀";
+fireConfetti(); // Uzun konfeti
+setTimeout(fireConfetti, 500);
+} else if (score >= 80) {
+endTitle.textContent = "Çok İyisin!";
+endMsg.textContent = "Biraz daha pratikle mükemmel olabilirsin.";
+endEmoji.textContent = "🌟";
+} else {
+endTitle.textContent = "Oyun Bitti";
+endMsg.textContent = "Biraz daha çalışman gerek. Pes etmek yok!";
+endEmoji.textContent = "📚";
+}
+}
+
+// --- EFEKTLER ---
+function fireConfetti() {
+confetti({
+particleCount: 100,
+spread: 70,
+origin: { y: 0.6 },
+colors: ['#FF9F1C', '#2EC4B6', '#FF595E']
+});
+}
+</script>
+</body>
+</html>
